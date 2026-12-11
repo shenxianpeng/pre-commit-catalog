@@ -1,0 +1,10 @@
+# Hand-made fixes on top of the weekly data.
+#
+# categories: put a repo in another category. Keys are owner/repo, values are
+# category keys from website/generate.py (commit-msg, security, c-cpp, python, ...).
+# hidden: repos that should not be listed (their owner asked, or they are not
+# meant for other projects).
+categories:
+  commit-check/commit-check: commit-msg
+  cpp-linter/cpp-linter-hooks: c-cpp
+hidden: []

@@ -1,0 +1,51 @@
+# Refreshes data/ every week: finds hook repos, reads their GitHub data, checks
+# each .pre-commit-hooks.yaml against the newest pre-commit, counts usage and
+# newest tags, then commits the result to main. website.yml then rebuilds the site.
+name: update
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1" # Every Monday at 05:00 UTC
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      # Code search allows 10 requests a minute; a personal token in
+      # CATALOG_GITHUB_TOKEN is not required, but its quota is separate.
+      GH_TOKEN: ${{ secrets.CATALOG_GITHUB_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pre-commit pyyaml
+      - name: Find repos with a .pre-commit-hooks.yaml
+        run: python scripts/discover.py data/repos.json
+      - name: GitHub data
+        run: python scripts/meta.py data/repos.json data/meta.json
+      - name: Check manifests on the newest pre-commit
+        run: python scripts/manifests.py data/meta.json data/manifests.json
+      - name: Newest version tags
+        run: python scripts/tags.py data/meta.json data/tags.json 5
+      - name: Usage in public .pre-commit-config.yaml files
+        # Repos with 10+ stars; counts carry over between runs, see usage.py.
+        run: python scripts/usage.py data/meta.json data/usage.json 10
+      - name: Commit
+        run: |
+          date -u +%Y-%m-%d > data/updated.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet && exit 0
+          git commit -m "Update data $(cat data/updated.txt)"
+          git push

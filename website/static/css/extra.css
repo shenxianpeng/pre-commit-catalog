@@ -1,0 +1,55 @@
+/* pre-commit amber. mkdocs.yml sets the light value; this one keeps
+   links and highlights readable on the dark palette. */
+[data-theme="dark"] {
+    --sumi-accent: #f5b544;
+}
+
+/* All projects page: filter bar and sortable headers (js/catalog.js). */
+.catalog-filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 1em; }
+.catalog-filters[hidden] { display: none; }
+.catalog-filters input[type="search"], .catalog-filters select {
+    padding: 6px 10px; border: 1px solid var(--sumi-line-2); border-radius: 8px;
+    background: var(--sumi-bg-elev); color: var(--sumi-fg); font: inherit; font-size: 14px;
+}
+.catalog-filters input[type="search"] { flex: 1 1 16em; min-width: 0; }
+.catalog-filters label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; white-space: nowrap; }
+.catalog-count { color: var(--sumi-fg-2); font-size: 14px; margin-left: auto; }
+.catalog-all th button {
+    padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.catalog-all th[aria-sort="descending"] button::after { content: " ↓"; }
+.catalog-all th[aria-sort="ascending"] button::after { content: " ↑"; }
+.catalog-all td small { color: var(--sumi-fg-2); }
+.catalog-all .catalog-inactive { color: var(--sumi-fg-3); font-style: italic; }
+.catalog-all td:nth-child(n+4) { white-space: nowrap; }
+
+/* Project pages: the facts table needs no header row. */
+.catalog-facts thead { display: none; }
+.catalog-facts td:first-child { width: 11em; color: var(--sumi-fg-2); }
+
+/* Category tables: keep numbers and dates on one line. */
+.catalog-summary td:nth-child(n+3) { white-space: nowrap; }
+
+/* Home page: the sections use the full page width, like the hero above them. */
+.catalog-wide .sumi-land-md { max-width: none; }
+.catalog-wide .sumi-prose ul.sumi-cards { margin: 0; }
+@media (max-width: 920px) {
+    .catalog-wide .sumi-prose ul.sumi-cards { --cols: 2 !important; }
+}
+/* Category cards: icon beside the name, so 16 cards fit in six short rows. */
+.catalog-wide .sumi-cards > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 16px 18px; }
+.catalog-wide .sumi-cards > li > p:first-child { display: contents; }
+.catalog-wide .sumi-cards .sumi-icon-inline { grid-row: span 2; margin: 0; }
+.catalog-wide .sumi-cards > li > p:first-child > svg:first-child + a { margin: 0; }
+.catalog-top table td:first-child, .catalog-top table th:first-child { width: 2.5em; color: var(--sumi-fg-3); font-variant-numeric: tabular-nums; }
+.catalog-top table td:nth-child(n+4) { white-space: nowrap; }
+@media (max-width: 600px) {
+    .catalog-wide .sumi-prose ul.sumi-cards { --cols: 1 !important; gap: 8px; }
+    .catalog-wide .sumi-cards > li { padding: 10px 14px; }
+    .catalog-wide .sumi-cards .sumi-icon-inline { width: 22px; height: 22px; }
+}
+
+/* Manifest check column. */
+.catalog-ok { color: var(--sumi-ok, #1a7f37); }
+.catalog-warn { color: #b26a00; font-weight: 600; }
+.catalog-fail { color: #cf222e; font-weight: 600; }
