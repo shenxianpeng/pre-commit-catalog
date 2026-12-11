@@ -53,3 +53,4 @@
 .catalog-ok { color: var(--sumi-ok, #1a7f37); }
 .catalog-warn { color: #b26a00; font-weight: 600; }
 .catalog-fail { color: #cf222e; font-weight: 600; }
+.catalog-badge img { display: block; height: 20px; }
