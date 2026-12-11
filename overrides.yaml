@@ -2,9 +2,14 @@
 #
 # categories: put a repo in another category. Keys are owner/repo, values are
 # category keys from website/generate.py (commit-msg, security, c-cpp, python, ...).
+# extra: hook repos to add by hand, because code search does not find them.
 # hidden: repos that should not be listed (their owner asked, or they are not
 # meant for other projects).
 categories:
   commit-check/commit-check: commit-msg
   cpp-linter/cpp-linter-hooks: c-cpp
+  pre-commit/pre-commit-hooks: general
+# extra: hook repos that GitHub code search misses. discover.py adds them.
+extra:
+  - psf/black
 hidden: []

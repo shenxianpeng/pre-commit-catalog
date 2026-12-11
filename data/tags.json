@@ -1410,5 +1410,9 @@
  "ansible/actions": "v1.1.2",
  "biobuddies/helicopyter": "v2026.47.1",
  "arustydev/pre-commit-hooks": "v0.3.2",
- "jgstew/pre-commit-jgstew": "v2.3.0"
+ "jgstew/pre-commit-jgstew": "v2.3.0",
+ "psf/black": "26.12.0",
+ "gitleaks/gitleaks": "v8.30.1",
+ "sqlfluff/sqlfluff": "4.6.0",
+ "adrienverge/yamllint": "v1.38.0"
 }

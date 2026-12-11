@@ -29,3 +29,21 @@ def run(lo, hi):
     json.dump(repos, open(OUT,"w"), indent=1)
 for lo, hi in [(0,150),(151,250),(251,400),(401,700),(701,1500),(1501,4000),(4001,1000000)]:
     run(lo, hi)
+
+# Code search misses some big repos (psf/black, for one). Add the repos that
+# pre-commit.com features and the ones listed under `extra:` in overrides.yaml.
+import re, urllib.request, yaml
+seeds = set()
+try:
+    req = urllib.request.Request("https://pre-commit.com/hooks.html", headers={"User-Agent": "pre-commit-catalog"})
+    page = urllib.request.urlopen(req, timeout=60).read().decode()
+    seeds |= set(re.findall(r'href="https://github.com/([\w.-]+/[\w.-]+)"', page))
+except Exception as e:
+    sys.stderr.write(f"pre-commit.com: {e}\n")
+overrides = yaml.safe_load(open("overrides.yaml")) or {}
+seeds |= set(overrides.get("extra") or [])
+for name in sorted(seeds):
+    if name.lower() not in repos and name.lower() not in ("pre-commit/pre-commit", "pre-commit/demo-repo"):
+        repos[name.lower()] = {"full_name": name, "fork": False, "description": None}
+sys.stderr.write(f"with seeds: {len(repos)} repos\n")
+json.dump(repos, open(OUT, "w"), indent=1)
