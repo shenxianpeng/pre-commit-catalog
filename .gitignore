@@ -1,0 +1,4 @@
+website/docs/
+website/site/
+__pycache__/
+.venv/
