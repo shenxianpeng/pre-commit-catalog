@@ -32,8 +32,7 @@
 .catalog-summary td:first-child { width: 3em; color: var(--sumi-fg-3); font-variant-numeric: tabular-nums; }
 .catalog-summary td:nth-child(n+4) { white-space: nowrap; }
 
-/* Home page: the top 100 under a short introduction. */
-.catalog-home td:nth-child(n+3) { white-space: nowrap; }
+/* Owner avatar on the home page tiles. */
 .catalog-avatar { display: inline-block; vertical-align: -4px; margin-right: 8px; border-radius: 4px; }
 
 /* Manifest check column. */

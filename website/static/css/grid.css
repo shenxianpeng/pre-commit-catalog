@@ -1,0 +1,41 @@
+/* Home page list: a search box, category tabs and small tiles sorted by use
+   (index.md, js/grid.js). Plain colours from the theme, light and dark. */
+.catalog-browse { margin-top: 8px; }
+.catalog-search { display: flex; gap: 10px; margin: 0 0 14px; }
+.catalog-search input {
+  flex: 1; min-width: 0; padding: 11px 14px; border: 1px solid var(--sumi-line-2); border-radius: 8px;
+  background: var(--sumi-bg-elev); color: var(--sumi-fg); font: inherit; font-size: 15px;
+}
+.catalog-search input:focus { outline: 2px solid var(--sumi-accent); outline-offset: -1px; }
+.catalog-search select {
+  padding: 0 10px; border: 1px solid var(--sumi-line-2); border-radius: 8px;
+  background: var(--sumi-bg-elev); color: var(--sumi-fg); font: inherit; font-size: 14px;
+}
+.catalog-browse:not(.is-ready) .catalog-search, .catalog-browse:not(.is-ready) .catalog-bar { display: none; }
+.catalog-browse ul.catalog-tabs { display: flex; flex-wrap: wrap; gap: 4px 2px; margin: 0 0 6px; padding: 0; list-style: none; font-size: 13.5px; }
+.catalog-tabs a { display: block; padding: 3px 9px; border-radius: 6px; color: var(--sumi-fg-2); text-decoration: none; }
+.catalog-tabs a:hover { color: var(--sumi-fg); background: var(--sumi-bg-soft); }
+.catalog-tabs a[aria-current="true"] { color: var(--sumi-fg); background: var(--sumi-bg-soft); box-shadow: inset 0 0 0 1px var(--sumi-line-2); }
+.catalog-tabs small { color: var(--sumi-fg-3); }
+.catalog-bar { margin: 0 0 12px; color: var(--sumi-fg-3); font-size: 13px; }
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.catalog-grid > a {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px;
+  border: 1px solid var(--sumi-line-2); border-radius: 8px; background: var(--sumi-bg-elev);
+  color: var(--sumi-fg); text-decoration: none; font-size: 13.5px; line-height: 1.45;
+}
+.catalog-grid > a[hidden] { display: none; }
+.catalog-grid > a:hover { border-color: var(--sumi-fg-3); }
+.catalog-tile-head { display: flex; align-items: baseline; gap: 8px; }
+.catalog-tile-head b { min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.catalog-tile-head i { color: var(--sumi-fg-3); font-style: normal; font-variant-numeric: tabular-nums; }
+.catalog-tile-n { margin-left: auto; color: var(--sumi-fg-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.catalog-tile-desc { overflow: hidden; color: var(--sumi-fg-2); white-space: nowrap; text-overflow: ellipsis; }
+.catalog-tile-by { display: flex; align-items: center; gap: 6px; color: var(--sumi-fg-3); font-size: 12.5px; }
+.catalog-tile-by img { border-radius: 4px; }
+.catalog-tile-flag { margin-left: auto; color: var(--c-warning, #b45309); }
+.catalog-more { display: block; margin: 16px auto 0; padding: 8px 16px; border: 1px solid var(--sumi-line-2); border-radius: 8px; background: none; color: var(--sumi-fg); font: inherit; font-size: 14px; cursor: pointer; }
+.catalog-more[hidden] { display: none; }
+.catalog-browse { width: min(100vw - 40px, calc(var(--sumi-content-w) + var(--sumi-rail-w) + 48px), calc(100% + var(--sumi-rail-w) + 48px)); }
+.catalog-browse ul.catalog-tabs li { margin: 0; padding: 0; }
+@media (max-width: 600px) { .catalog-browse ul.catalog-tabs { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .catalog-browse ul.catalog-tabs li { flex: none; } .catalog-tabs a { white-space: nowrap; } }

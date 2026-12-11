@@ -371,29 +371,46 @@ def all_table(projects: list[dict], now: datetime) -> list[str]:
 
 def avatar(name: str) -> str:
     owner = html.escape(name.split("/")[0])
-    return f'<img class="catalog-avatar" src="https://avatars.githubusercontent.com/{owner}?size=40" alt="" width="20" height="20" loading="lazy">'
+    return f'<img class="catalog-avatar" src="https://github.com/{owner}.png?size=40" alt="" width="20" height="20" loading="lazy">'
 
 
-def home_table(projects: list[dict]) -> str:
-    rows = []
+def home_grid(projects: list[dict], by_category: dict) -> str:
+    """The home page list: tiles in ranking order, filtered and sorted by js/grid.js."""
+    tabs = ['<li><a href="all/" data-category="">All</a></li>'] + [
+        f'<li><a href="categories/{key}/" data-category="{key}">{html.escape(TITLES[key])} <small>{len(by_category[key])}</small></a></li>'
+        for key in sorted(TITLES, key=lambda k: -len(by_category[k]))
+        if by_category[key]
+    ]
+    tiles = []
     for p in projects:
+        owner, _, repo = p["name"].partition("/")
+        description = shorten(p["description"]).replace("\\", "")
         state = status(p)
-        rows.append(
-            "<tr>"
-            f'<td class="catalog-rank">{p["rank"]}</td>'
-            f'<td>{avatar(p["name"])}<a href="hooks/{p["slug"]}/">{html.escape(p["name"])}</a>'
-            + (f"<br><small>{shorten(p['description'])}</small>" if p["description"] else "")
-            + "</td>"
-            f'<td><a href="categories/{p["category"]}/">{html.escape(TITLES[p["category"]])}</a></td>'
-            f'<td>{short_number(p["usage"]) if p["usage"] else ""}</td>'
-            f'<td>{short_number(p["stars"])}</td>'
-            f'<td class="catalog-{state}">{STATUS_TEXT[state]}</td>'
-            "</tr>"
+        flag = "archived" if p["archived"] else {"fail": "manifest fails", "warn": "manifest warning"}.get(state, "")
+        if p["usage"]:
+            count = f'<span class="catalog-tile-n" title="{p["usage"]:,} public configs use it">{short_number(p["usage"])} configs</span>'
+        else:
+            count = f'<span class="catalog-tile-n" title="Use not counted yet">{short_number(p["stars"])} stars</span>'
+        tiles.append(
+            f'<a href="hooks/{p["slug"]}/" data-rank="{p["rank"]}" data-category="{p["category"]}" '
+            f'data-used="{p["usage"] or 0}" data-stars="{p["stars"]}" data-name="{html.escape(p["name"].lower())}" '
+            f'data-q="{html.escape(p["name"] + " " + description)}">'
+            f'<span class="catalog-tile-head"><i>{p["rank"]}</i><b>{html.escape(repo)}</b>{count}</span>'
+            f'<span class="catalog-tile-desc">{description}</span>'
+            f'<span class="catalog-tile-by">{avatar(p["name"])}{html.escape(owner)}'
+            + (f'<span class="catalog-tile-flag">{flag}</span>' if flag else "")
+            + "</span></a>"
         )
     return (
-        '<div class="sumi-table sumi-table--striped sumi-table--compact sumi-table--wide catalog-all catalog-home">'
-        "<table><thead><tr><th>#</th><th>Repo</th><th>Category</th><th>Used in</th><th>Stars</th><th>Check</th></tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody></table></div>"
+        '<div class="catalog-browse" data-first="120" data-noun="hook repos">'
+        '<div class="catalog-search">'
+        f'<input type="search" placeholder="Search {len(projects):,} hook repos…" aria-label="Search hook repos">'
+        '<select aria-label="Sort"><option value="used">Most used</option><option value="stars">Most stars</option>'
+        '<option value="name">Name</option></select></div>'
+        f'<ul class="catalog-tabs">{"".join(tabs)}</ul>'
+        '<p class="catalog-bar"><span class="catalog-shown"></span></p>'
+        f'<div class="catalog-grid">{"".join(tiles)}</div>'
+        f'<button class="catalog-more" type="button" hidden>Show all {len(projects):,}</button></div>'
     )
 
 
@@ -505,7 +522,6 @@ def main() -> None:
     shown = [key for key in TITLES if by_category[key]]
     hooks_total = sum(len(p["hooks"]) for p in projects)
     counted = sum(1 for p in projects if p["usage"])
-    links = " · ".join(f"[{TITLES[key]}](categories/{key}.md) ({len(by_category[key])})" for key in shown)
     page = [
         "---",
         "title: pre-commit catalog",
@@ -514,31 +530,25 @@ def main() -> None:
         "hide: [actions, toc]",
         "---",
         "",
-        "# Most used pre-commit hooks",
+        "# pre-commit hooks",
         "",
-        f"This is a list of {len(projects):,} repos that ship pre-commit hooks ({hooks_total:,} hooks in all), ranked by how "
-        "many public `.pre-commit-config.yaml` files on GitHub point to them. "
-        f"The data is from {data_date} and is refreshed every week. The code and the raw data are on [GitHub]({REPO}).",
+        f"{len(projects):,} repos that ship pre-commit hooks ({hooks_total:,} hooks), ranked by how many public "
+        f"`.pre-commit-config.yaml` files use them. Updated every week, last on {data_date}.",
         "",
-        "```text",
-        "repos.find(file: .pre-commit-hooks.yaml)          # GitHub code search",
-        "     .sort(by: public .pre-commit-config.yaml using it, then stars)",
-        f"     .check(manifest loads on pre-commit {version})",
-        "```",
+        home_grid(projects, by_category),
         "",
-        f"**Categories:** {links}",
+        "## Needs attention",
         "",
-        f"**Needs attention:** [{len(broken)} repos]({'health.md'}) whose manifest pre-commit {version} rejects "
-        "or warns about.",
+        f"- [{len(broken):,} repos have a manifest](health.md) that pre-commit {version} rejects or warns about.",
         "",
-        "## Top 100",
+        "## How the list is made",
         "",
-        home_table(projects[:100]),
+        "Repos are found by GitHub code search for a root `.pre-commit-hooks.yaml`, plus the hooks featured on pre-commit.com. "
+        "Use is the number of public `.pre-commit-config.yaml` files on GitHub that point to the repo; it is counted for "
+        f"{counted:,} repos so far, and the rest follow by stars. Every manifest is loaded with pre-commit {version}. "
+        f"The data is refreshed every week, and the code and raw data are on [GitHub]({REPO}).",
         "",
-        f"Use is counted for {counted:,} repos so far; the rest follow by stars. "
-        "[All hook repos](all.md) can be filtered by category, check and activity.",
-        "",
-        "An independent catalog, not affiliated with the pre-commit project. Wrong category or something missing? "
+        "Not affiliated with the pre-commit project. Wrong category or something missing? "
         f"[Open an issue]({REPO}/issues/new) or fix it in [overrides.yaml]({REPO}/blob/main/overrides.yaml).",
         "",
     ]
