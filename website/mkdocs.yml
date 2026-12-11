@@ -10,10 +10,12 @@ copyright: An independent catalog, not affiliated with the pre-commit project.
 
 theme:
   name: sumi
+  custom_dir: overrides
+  palette: dark
   logo: img/logo-mark.svg
   logo_dark: img/logo-mark-dark.svg
   favicon: img/favicon.svg
-  accent: "#b26a00"
+  accent: "#f5b544"
   footer_links:
     - title: Catalog
       links:
@@ -31,6 +33,7 @@ theme:
         - {text: Writing hooks, link: "https://pre-commit.com/#new-hooks"}
 
 extra_css:
+  - css/leaderboard.css
   - css/extra.css
 
 extra_javascript:

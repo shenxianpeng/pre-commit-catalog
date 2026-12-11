@@ -1,0 +1,123 @@
+{#-
+  The catalog home page: a ranking, not a docs landing page.
+  generate.py fills `home:` in the front matter of index.md:
+
+    home:
+      eyebrow, title, accent (the second, coloured line), text
+      search: placeholder of the big search box (opens the site search)
+      stats: [{value, label, tone: warn|bad, link}]
+      board: {title, text, unit, link, more, items: [{rank, owner, repo, link, avatar, text,
+              value, bar (0-100), category, category_link, status: ok|warn|bad, status_text}]}
+      categories: {title, text, items: [{title, link, count, noun, bar}]}
+      alert: {value, title, text, link, more, items: [{name, link, avatar, tag, value}]}
+      notes: {title, items: [{title, text}]}
+  The same file is used by the GitHub Actions and the pre-commit catalog.
+-#}
+{% extends "main.html" %}
+{%- macro avatar(src, cls) -%}
+<img class="{{ cls }}" src="{{ src }}" alt="" width="48" height="48" loading="lazy" decoding="async">
+{%- endmacro -%}
+{%- macro row(r) -%}
+<li class="lb-row">
+  <span class="lb-rank">{{ r.rank }}</span>
+  {{ avatar(r.avatar, 'lb-avatar') }}
+  <a class="lb-name" href="{{ r.link | url }}"><b><span>{{ r.owner }}/</span>{{ r.repo }}</b><small>{{ r.text }}</small></a>
+  <a class="lb-chip" href="{{ r.category_link | url }}">{{ r.category }}</a>
+  <span class="lb-use"><b>{{ r.value }}</b><span class="lb-track"><i style="width: {{ r.bar }}%"></i></span></span>
+  <span class="lb-status lb-status--{{ r.status }}">{{ r.status_text }}</span>
+</li>
+{%- endmacro -%}
+
+{% block layout %}
+{%- set h = page.meta.home -%}
+{%- include "partials/sidebar.html" %}
+<main class="lb-home" id="content">
+  <section class="lb-hero">
+    <div class="lb-glow" aria-hidden="true"></div>
+    <div class="lb-inner">
+      <div class="lb-pill"><i></i>{{ h.eyebrow }}</div>
+      <h1 class="lb-title">{{ h.title }}<br><em>{{ h.accent }}</em></h1>
+      <p class="lb-lead">{{ h.text | sumi_md }}</p>
+      <button class="lb-search" type="button" data-sumi-palette>{{ icon('search') }}<span>{{ h.search }}</span><kbd data-mod>Ctrl K</kbd></button>
+      <dl class="lb-stats">
+        {%- for s in h.stats %}
+        <div{% if s.tone %} class="lb-stat--{{ s.tone }}"{% endif %}>
+          {%- if s.link %}<a href="{{ s.link | url }}">{% endif %}<dd>{{ s.value }}</dd><dt>{{ s.label }}</dt>{% if s.link %}</a>{% endif %}
+        </div>
+        {%- endfor %}
+      </dl>
+    </div>
+  </section>
+
+  {%- set b = h.board %}
+  <section class="lb-section" id="ranking">
+    <div class="lb-inner">
+      <header class="lb-head"><h2>{{ b.title }}</h2><p>{{ b.text | sumi_md }}</p></header>
+      <ol class="lb-podium">
+        {%- for r in b['items'][:3] %}
+        <li class="lb-pod lb-pod--{{ loop.index }}">
+          <span class="lb-pod-no" aria-hidden="true">{{ loop.index }}</span>
+          <span class="lb-medal">{{ loop.index }}</span>
+          {{ avatar(r.avatar, 'lb-pod-avatar') }}
+          <a class="lb-pod-name" href="{{ r.link | url }}"><span>{{ r.owner }}/</span>{{ r.repo }}</a>
+          <p>{{ r.text }}</p>
+          <div class="lb-pod-use"><b>{{ r.value }}</b> {{ b.unit }}</div>
+        </li>
+        {%- endfor %}
+      </ol>
+      <ol class="lb-board" start="4">
+        {%- for r in b['items'][3:] %}{{ row(r) }}{% endfor %}
+      </ol>
+      <a class="lb-more" href="{{ b.link | url }}">{{ b.more }}{{ icon('arrow-right') }}</a>
+    </div>
+  </section>
+
+  {%- set c = h.categories %}
+  <section class="lb-section" id="categories">
+    <div class="lb-inner">
+      <header class="lb-head"><h2>{{ c.title }}</h2><p>{{ c.text | sumi_md }}</p></header>
+      <ul class="lb-cats">
+        {%- for cat in c['items'] %}
+        <li><a href="{{ cat.link | url }}"><b>{{ cat.title }}</b><span class="lb-cat-n">{{ cat.count }}<small>{{ cat.noun }}</small></span><span class="lb-track"><i style="width: {{ cat.bar }}%"></i></span></a></li>
+        {%- endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {%- set a = h.alert %}
+  {%- if a %}
+  <section class="lb-section">
+    <div class="lb-inner">
+      <div class="lb-alert">
+        <div>
+          <div class="lb-alert-n">{{ a.value }}</div>
+          <h2>{{ a.title }}</h2>
+          <p>{{ a.text | sumi_md }}</p>
+          <a class="lb-more" href="{{ a.link | url }}">{{ a.more }}{{ icon('arrow-right') }}</a>
+        </div>
+        <ul>
+          {%- for i in a['items'] %}
+          <li>{{ avatar(i.avatar, 'lb-mini-avatar') }}<a href="{{ i.link | url }}">{{ i.name }}</a><code>{{ i.tag }}</code><span>{{ i.value }}</span></li>
+          {%- endfor %}
+        </ul>
+      </div>
+    </div>
+  </section>
+  {%- endif %}
+
+  {%- set n = h.notes %}
+  {%- if n %}
+  <section class="lb-section lb-notes">
+    <div class="lb-inner">
+      <header class="lb-head"><h2>{{ n.title }}</h2></header>
+      <div class="lb-note-grid">
+        {%- for i in n['items'] %}
+        <div><h3>{{ i.title }}</h3><p>{{ i.text | sumi_md }}</p></div>
+        {%- endfor %}
+      </div>
+    </div>
+  </section>
+  {%- endif %}
+  <div class="lb-body sumi-prose" hidden>{{ page.content }}</div>
+</main>
+{% endblock %}
