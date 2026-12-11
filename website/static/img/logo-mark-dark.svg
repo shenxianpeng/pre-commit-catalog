@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="pre-commit catalog">
+<rect x="4" y="4" width="56" height="56" rx="14" fill="#C98A1E"/>
+<path d="M22 14v20a12 12 0 0 0 24 0" fill="none" stroke="#F5F5F5" stroke-width="6" stroke-linecap="round"/>
+<path d="M46 34l-6-6M46 34l6-6" fill="none" stroke="#F5F5F5" stroke-width="6" stroke-linecap="round"/>
+<circle cx="22" cy="14" r="5" fill="#F5F5F5"/>
+</svg>
