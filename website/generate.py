@@ -216,7 +216,6 @@ def project_page(p: dict, alternatives: list[dict], now: datetime, data_date: st
         badges.append("**Archived**{.badge .warning}")
     elif p["last_commit"] and not is_active(p, now):
         badges.append("**Inactive**{.badge .warning}")
-    badges.append(f"in [{category}](../categories/{p['category']}.md)")
 
     description = p["description"] or "pre-commit hooks."
     page = [
@@ -229,6 +228,10 @@ def project_page(p: dict, alternatives: list[dict], now: datetime, data_date: st
         description,
         "",
         " ".join(badges),
+        "",
+        f"Ranked **#{p['rank']}** of {p['total']:,} hook repos and **#{p['category_rank']}** in "
+        f"[{category}](../categories/{p['category']}.md)."
+        + (f" Used in {p['usage']:,} public projects." if p["usage"] else ""),
         "",
     ]
     if p["archived"]:
@@ -306,13 +309,13 @@ def project_page(p: dict, alternatives: list[dict], now: datetime, data_date: st
 
 
 def summary_table(items: list[dict], prefix: str, now: datetime) -> list[str]:
-    rows = ["| Repo | Description | Used in | Stars | Last push | Check |", "| --- | --- | --- | --- | --- | --- |"]
-    for p in items:
+    rows = ["| # | Repo | Description | Used in | Stars | Last push | Check |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for n, p in enumerate(items, 1):
         last = f"{p['last_commit']:%Y-%m-%d}" if p["last_commit"] else ""
         if last and not is_active(p, now):
             last = f"*{last}*"
         rows.append(
-            f"| [{cell(p['name'])}]({prefix}{p['slug']}.md) | {cell(shorten(p['description']))} "
+            f"| {n} | [{cell(p['name'])}]({prefix}{p['slug']}.md) | {cell(shorten(p['description']))} "
             f"| {short_number(p['usage']) if p['usage'] else ''} | {short_number(p['stars'])} | {last} | {STATUS_TEXT[status(p)]} |"
         )
     return rows + ["{.striped .compact .wide .catalog-summary}"]
@@ -331,7 +334,7 @@ def all_table(projects: list[dict], now: datetime) -> list[str]:
     )
     head = (
         "<thead><tr>"
-        '<th data-sort="text">Repo</th><th data-sort="text">Category</th>'
+        '<th data-sort="number">#</th><th data-sort="text">Repo</th><th data-sort="text">Category</th>'
         '<th data-sort="number">Used in</th><th data-sort="number">Stars</th>'
         '<th data-sort="number">Hooks</th><th data-sort="number">Last push</th><th data-sort="text">Check</th>'
         "</tr></thead>"
@@ -345,6 +348,7 @@ def all_table(projects: list[dict], now: datetime) -> list[str]:
         state = status(p)
         rows.append(
             f'<tr data-rank="{index}" data-category="{p["category"]}" data-ok="{int(state == "ok")}" data-active="{int(active)}">'
+            f'<td class="catalog-rank" data-value="{-index}">{index + 1}</td>'
             f'<td data-value="{name.lower()}"><a href="../hooks/{p["slug"]}/">{name}</a>'
             + (f"<br><small>{shorten(p['description'])}</small>" if p["description"] else "")
             + f'<span class="catalog-ids" hidden>{ids}</span></td>'
@@ -365,6 +369,51 @@ def all_table(projects: list[dict], now: datetime) -> list[str]:
     return [controls, "", table]
 
 
+def avatar(name: str) -> str:
+    owner = html.escape(name.split("/")[0])
+    return f'<img class="catalog-avatar" src="https://github.com/{owner}.png?size=40" alt="" width="20" height="20" loading="lazy">'
+
+
+def home_grid(projects: list[dict], by_category: dict) -> str:
+    """The home page list: tiles in ranking order, filtered and sorted by js/grid.js."""
+    tabs = ['<li><a href="all/" data-category="">All</a></li>'] + [
+        f'<li><a href="categories/{key}/" data-category="{key}">{html.escape(TITLES[key])} <small>{len(by_category[key])}</small></a></li>'
+        for key in sorted(TITLES, key=lambda k: -len(by_category[k]))
+        if by_category[key]
+    ]
+    tiles = []
+    for p in projects:
+        owner, _, repo = p["name"].partition("/")
+        description = shorten(p["description"]).replace("\\", "")
+        state = status(p)
+        flag = "archived" if p["archived"] else {"fail": "manifest fails", "warn": "manifest warning"}.get(state, "")
+        if p["usage"]:
+            count = f'<span class="catalog-tile-n" title="{p["usage"]:,} public configs use it">{short_number(p["usage"])} configs</span>'
+        else:
+            count = f'<span class="catalog-tile-n" title="Use not counted yet">{short_number(p["stars"])} stars</span>'
+        tiles.append(
+            f'<a href="hooks/{p["slug"]}/" data-rank="{p["rank"]}" data-category="{p["category"]}" '
+            f'data-used="{p["usage"] or 0}" data-stars="{p["stars"]}" data-name="{html.escape(p["name"].lower())}" '
+            f'data-q="{html.escape(p["name"] + " " + description)}">'
+            f'<span class="catalog-tile-head"><i>{p["rank"]}</i><b>{html.escape(repo)}</b>{count}</span>'
+            f'<span class="catalog-tile-desc">{description}</span>'
+            f'<span class="catalog-tile-by">{avatar(p["name"])}{html.escape(owner)}'
+            + (f'<span class="catalog-tile-flag">{flag}</span>' if flag else "")
+            + "</span></a>"
+        )
+    return (
+        '<div class="catalog-browse" data-first="120" data-noun="hook repos">'
+        '<div class="catalog-search">'
+        f'<input type="search" placeholder="Search {len(projects):,} hook repos…" aria-label="Search hook repos">'
+        '<select aria-label="Sort"><option value="used">Most used</option><option value="stars">Most stars</option>'
+        '<option value="name">Name</option></select></div>'
+        f'<ul class="catalog-tabs">{"".join(tabs)}</ul>'
+        '<p class="catalog-bar"><span class="catalog-shown"></span></p>'
+        f'<div class="catalog-grid">{"".join(tiles)}</div>'
+        f'<button class="catalog-more" type="button" hidden>Show all {len(projects):,}</button></div>'
+    )
+
+
 def write(name: str, content: str) -> None:
     path = DOCS / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -383,6 +432,9 @@ def main() -> None:
     shutil.copytree(STATIC, DOCS)
 
     by_category = {key: [p for p in projects if p["category"] == key] for key in TITLES}
+    for items in by_category.values():
+        for n, p in enumerate(items, 1):
+            p["category_rank"], p["total"] = n, len(projects)
     for p in projects:
         alternatives = [a for a in by_category[p["category"]] if a is not p][:MAX_ALTERNATIVES]
         write(f"hooks/{p['slug']}.md", project_page(p, alternatives, now, data_date, version))
@@ -467,101 +519,41 @@ def main() -> None:
         ),
     )
 
-    cards = [
-        f"- :lucide-{ICONS[key]}: [{TITLES[key]}](categories/{key}.md)\n  {len(by_category[key])} repos"
-        for key in TITLES
-        if by_category[key]
-    ]
-    ranked = [p for p in projects if p["usage"]]
-    top_rows = [
-        f"| {n} | [{cell(p['name'])}](hooks/{p['slug']}.md) | {TITLES[p['category']]} | {short_number(p['usage'])} | {STATUS_TEXT[status(p)]} |"
-        for n, p in enumerate(ranked[:20], 1)
-    ]
-    board = [f"{'#':>2}  {'Repo':<30}{'Used in':>8}"]
-    for n, p in enumerate(ranked[:8], 1):
-        name = p["name"] if len(p["name"]) <= 29 else p["name"][:28] + "…"
-        board.append(f"{n:>2}  {name:<30}{short_number(p['usage']):>8}")
+    shown = [key for key in TITLES if by_category[key]]
     hooks_total = sum(len(p["hooks"]) for p in projects)
-    front_matter = {
-        "template": "landing.html",
-        "title": "pre-commit catalog",
-        "description": f"{len(projects)} pre-commit hook repos ({hooks_total} hooks), ranked by how many projects use them, "
+    counted = sum(1 for p in projects if p["usage"])
+    page = [
+        "---",
+        "title: pre-commit catalog",
+        f"description: {len(projects)} pre-commit hook repos ({hooks_total} hooks), ranked by how many projects use them, "
         "checked against the newest pre-commit every week.",
-        "hero": {
-            "eyebrow": f"Updated every week · data from {data_date}",
-            "title": "Find the right<br>*pre-commit hook*.",
-            "text": f"{len(projects):,} hook repos and {hooks_total:,} hooks, ranked by how many public projects use them. "
-            f"Every manifest is checked against pre-commit {version}.",
-            "actions": [
-                {"text": "Browse categories", "link": "#categories", "icon": "layers", "primary": True},
-                {"text": "All hook repos", "link": "all.md", "icon": "table"},
-            ],
-            "code": {"title": "Most used", "lang": "text", "content": "\n".join(board)},
-        },
-        "sections": [
-            {
-                "type": "stats",
-                "items": [
-                    {"value": f"{len(projects):,}", "label": "hook repos"},
-                    {"value": short_number(hooks_total), "label": "hooks"},
-                    {"value": str(len(cards)), "label": "categories"},
-                    {"value": f"{sum(status(p) == 'ok' for p in projects):,}", "label": f"valid on pre-commit {version}"},
-                ],
-            },
-            {
-                "type": "markdown",
-                "id": "categories",
-                "class": "catalog-wide",
-                "title": "Browse by category",
-                "text": f"{len(cards)} categories, from commit messages and secrets to C++, Terraform and SQL.",
-                "markdown": "\n".join([*cards, '{.cards cols="3"}']),
-            },
-            {
-                "type": "markdown",
-                "class": "catalog-wide catalog-top",
-                "title": "Most used",
-                "text": "How many public `.pre-commit-config.yaml` files on GitHub point to the repo.",
-                "markdown": "\n".join(
-                    ["| # | Repo | Category | Used in | Check |", "| --- | --- | --- | --- | --- |", *top_rows, "{.striped}"]
-                ),
-                "actions": [
-                    {"text": "All hook repos", "link": "all.md", "icon": "table", "primary": True},
-                    {"text": "Needs attention", "link": "health.md", "icon": "triangle-alert"},
-                ],
-            },
-            {
-                "type": "features",
-                "tone": "soft",
-                "title": "How the catalog works",
-                "columns": 3,
-                "items": [
-                    {
-                        "icon": "search",
-                        "title": "Found automatically",
-                        "text": "Every week, GitHub code search finds the repos that ship a `.pre-commit-hooks.yaml`. "
-                        "No list to keep by hand.",
-                    },
-                    {
-                        "icon": "chart-column",
-                        "title": "Ranked by real use",
-                        "text": "Repos are ordered by how many public `.pre-commit-config.yaml` files use them, then by stars.",
-                    },
-                    {
-                        "icon": "badge-check",
-                        "title": "Checked on the newest pre-commit",
-                        "text": f"Each manifest is loaded with pre-commit {version}. [Needs attention](health.md) lists the ones that fail or warn.",
-                    },
-                ],
-            },
-        ],
-    }
-    body = [
-        "pre-commit hooks ranked by real use. Browse by [category](#categories), see [every repo](all.md) "
-        "or the ones that [need attention](health.md).",
+        "hide: [actions, toc]",
+        "---",
+        "",
+        "# pre-commit hooks",
+        "",
+        f"{len(projects):,} repos that ship pre-commit hooks ({hooks_total:,} hooks), ranked by how many public "
+        f"`.pre-commit-config.yaml` files use them. Updated every week, last on {data_date}.",
+        "",
+        home_grid(projects, by_category),
+        "",
+        "## Needs attention",
+        "",
+        f"- [{len(broken):,} repos have a manifest](health.md) that pre-commit {version} rejects or warns about.",
+        "",
+        "## How the list is made",
+        "",
+        "Repos are found by GitHub code search for a root `.pre-commit-hooks.yaml`, plus the hooks featured on pre-commit.com. "
+        "Use is the number of public `.pre-commit-config.yaml` files on GitHub that point to the repo; it is counted for "
+        f"{counted:,} repos so far, and the rest follow by stars. Every manifest is loaded with pre-commit {version}. "
+        f"The data is refreshed every week, and the code and raw data are on [GitHub]({REPO}).",
+        "",
+        "Not affiliated with the pre-commit project. Wrong category or something missing? "
+        f"[Open an issue]({REPO}/issues/new) or fix it in [overrides.yaml]({REPO}/blob/main/overrides.yaml).",
         "",
     ]
-    write("index.md", "---\n" + yaml.safe_dump(front_matter, sort_keys=False, allow_unicode=True) + "---\n\n" + "\n".join(body))
-    print(f"Wrote {len(projects)} repo pages, {len(cards)} categories, {len(broken)} need attention (pre-commit {version}).")
+    write("index.md", "\n".join(page))
+    print(f"Wrote {len(projects)} repo pages, {len(shown)} categories, {len(broken)} need attention (pre-commit {version}).")
 
 
 if __name__ == "__main__":
