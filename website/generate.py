@@ -180,20 +180,35 @@ def badge_svg(label: str, message: str, color: str = "#b26a00") -> str:
         f"{run(lw / 2, label_e, lw - 12)}{run(lw + mw / 2, message_e, mw - 12)}</g></svg>\n"
     )
 
+OVERALL_BADGE_LIMIT = 100  # the default badge shows the overall rank up to this place
+
+
+def badge_messages(p: dict) -> dict[str, str]:
+    """The fixed variants, plus the default: the overall rank when it is in the top 100, else the category rank."""
+    overall = f"#{p['rank']} overall"
+    category = f"#{p['category_rank']} in {SHORT[p['category']]}"
+    return {"": overall if p["rank"] <= OVERALL_BADGE_LIMIT else category, "overall": overall, "category": category}
+
+
 def badge_message(p: dict) -> str:
-    return f"#{p['category_rank']} in {SHORT[p['category']]}"
+    return badge_messages(p)[""]
 
 
 def badge_section(p: dict) -> list[str]:
-    image = f"{SITE_URL}badge/{p['slug']}.svg"
     page = f"{SITE_URL}hooks/{p['slug']}/"
-    alt = f"{BADGE_LABEL} {badge_message(p)}"
-    return [
+    messages = badge_messages(p)
+
+    def name(variant: str) -> str:
+        return f"{p['slug']}.{variant}.svg" if variant else f"{p['slug']}.svg"
+
+    alt = f"{BADGE_LABEL} {messages['']}"
+    image = f"{SITE_URL}badge/{name('')}"
+    lines = [
         "## Badge",
         "",
         f"Show where {text(p['name'])} ranks in the catalog. The badge updates every week.",
         "",
-        f'<p class="catalog-badge"><img src="../../badge/{p["slug"]}.svg" alt="{html.escape(alt)}"></p>',
+        f'<p class="catalog-badge"><img src="../../badge/{name("")}" alt="{html.escape(alt)}"></p>',
         "",
         "Markdown:",
         "",
@@ -207,17 +222,31 @@ def badge_section(p: dict) -> list[str]:
         f'<a href="{page}"><img src="{image}" alt="{html.escape(alt)}"></a>',
         "```",
         "",
+        "Or pick one rank to always show:",
+        "",
     ]
+    for variant in ("overall", "category"):
+        alt = f"{BADGE_LABEL} {messages[variant]}"
+        lines += [
+            f'<p class="catalog-badge"><img src="../../badge/{name(variant)}" alt="{html.escape(alt)}"></p>',
+            "",
+            "```markdown",
+            f"[![{alt}]({SITE_URL}badge/{name(variant)})]({page})",
+            "```",
+            "",
+        ]
+    return lines
 
 
 def write_badges(projects: list[dict]) -> None:
     for p in projects:
-        message = badge_message(p)
-        write(f"badge/{p['slug']}.svg", badge_svg(BADGE_LABEL, message, "#" + BADGE_COLOR))
-        write(
-            f"badge/{p['slug']}.json",
-            json.dumps({"schemaVersion": 1, "label": BADGE_LABEL, "message": message, "color": BADGE_COLOR}) + "\n",
-        )
+        for variant, message in badge_messages(p).items():
+            stem = f"badge/{p['slug']}.{variant}" if variant else f"badge/{p['slug']}"
+            write(f"{stem}.svg", badge_svg(BADGE_LABEL, message, "#" + BADGE_COLOR))
+            write(
+                f"{stem}.json",
+                json.dumps({"schemaVersion": 1, "label": BADGE_LABEL, "message": message, "color": BADGE_COLOR}) + "\n",
+            )
 
 
 def load():
