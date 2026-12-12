@@ -217656,6 +217656,144 @@
    "error": null,
    "deprecated_stages": false,
    "legacy_language": false
+  },
+  "psf/black": {
+   "url": "https://raw.githubusercontent.com/psf/black/main/.pre-commit-hooks.yaml",
+   "hooks": [
+    {
+     "id": "black",
+     "name": "black",
+     "description": "Black: The uncompromising Python code formatter",
+     "language": "python",
+     "types": null,
+     "types_or": [
+      "python",
+      "pyi"
+     ],
+     "files": null,
+     "stages": null,
+     "minimum_pre_commit_version": "2.9.2"
+    },
+    {
+     "id": "black-jupyter",
+     "name": "black-jupyter",
+     "description": "Black: The uncompromising Python code formatter (with Jupyter Notebook support)",
+     "language": "python",
+     "types": null,
+     "types_or": [
+      "python",
+      "pyi",
+      "jupyter"
+     ],
+     "files": null,
+     "stages": null,
+     "minimum_pre_commit_version": "2.9.2"
+    }
+   ],
+   "valid": true,
+   "error": null,
+   "deprecated_stages": false,
+   "legacy_language": false
+  },
+  "gitleaks/gitleaks": {
+   "url": "https://raw.githubusercontent.com/gitleaks/gitleaks/master/.pre-commit-hooks.yaml",
+   "hooks": [
+    {
+     "id": "gitleaks",
+     "name": "Detect hardcoded secrets",
+     "description": "Detect hardcoded secrets using Gitleaks",
+     "language": "golang",
+     "types": null,
+     "types_or": null,
+     "files": null,
+     "stages": null,
+     "minimum_pre_commit_version": null
+    },
+    {
+     "id": "gitleaks-docker",
+     "name": "Detect hardcoded secrets",
+     "description": "Detect hardcoded secrets using Gitleaks",
+     "language": "docker_image",
+     "types": null,
+     "types_or": null,
+     "files": null,
+     "stages": null,
+     "minimum_pre_commit_version": null
+    },
+    {
+     "id": "gitleaks-system",
+     "name": "Detect hardcoded secrets",
+     "description": "Detect hardcoded secrets using Gitleaks",
+     "language": "system",
+     "types": null,
+     "types_or": null,
+     "files": null,
+     "stages": null,
+     "minimum_pre_commit_version": null
+    }
+   ],
+   "valid": true,
+   "error": null,
+   "deprecated_stages": false,
+   "legacy_language": true
+  },
+  "sqlfluff/sqlfluff": {
+   "url": "https://raw.githubusercontent.com/sqlfluff/sqlfluff/main/.pre-commit-hooks.yaml",
+   "hooks": [
+    {
+     "id": "sqlfluff-lint",
+     "name": "sqlfluff-lint",
+     "description": "Lints sql files with `SQLFluff`",
+     "language": "python",
+     "types": [
+      "sql"
+     ],
+     "types_or": null,
+     "files": null,
+     "stages": null,
+     "minimum_pre_commit_version": null
+    },
+    {
+     "id": "sqlfluff-fix",
+     "name": "sqlfluff-fix",
+     "description": "Fixes sql lint errors with `SQLFluff`",
+     "language": "python",
+     "types": [
+      "sql"
+     ],
+     "types_or": null,
+     "files": null,
+     "stages": null,
+     "minimum_pre_commit_version": null
+    }
+   ],
+   "valid": true,
+   "error": null,
+   "deprecated_stages": false,
+   "legacy_language": false
+  },
+  "adrienverge/yamllint": {
+   "url": "https://raw.githubusercontent.com/adrienverge/yamllint/master/.pre-commit-hooks.yaml",
+   "hooks": [
+    {
+     "id": "yamllint",
+     "name": "yamllint",
+     "description": "This hook runs yamllint.",
+     "language": "python",
+     "types": [
+      "file",
+      "yaml"
+     ],
+     "types_or": null,
+     "files": null,
+     "stages": null,
+     "minimum_pre_commit_version": null
+    }
+   ],
+   "valid": true,
+   "error": null,
+   "deprecated_stages": false,
+   "legacy_language": false
   }
  }
 }

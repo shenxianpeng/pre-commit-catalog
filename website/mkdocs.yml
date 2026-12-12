@@ -3,6 +3,7 @@
 #   python website/generate.py && mkdocs serve -f website/mkdocs.yml
 site_name: pre-commit catalog
 site_description: pre-commit hooks ranked by real use and checked against the newest pre-commit every week.
+site_url: https://shenxianpeng.dev/pre-commit-catalog/
 repo_url: https://github.com/shenxianpeng/pre-commit-catalog
 repo_name: shenxianpeng/pre-commit-catalog
 edit_uri: ""

@@ -29,6 +29,9 @@ DATA = ROOT / "data"
 DOCS = Path(__file__).resolve().parent / "docs"
 STATIC = Path(__file__).resolve().parent / "static"
 REPO = "https://github.com/shenxianpeng/pre-commit-catalog"
+SITE_URL = "https://shenxianpeng.dev/pre-commit-catalog/"
+BADGE_LABEL = "pre-commit Catalog"
+BADGE_COLOR = "b26a00"
 INACTIVE_DAYS = 365
 MIN_STARS = 5  # a repo with fewer stars is listed only when public configs use it
 MIN_USAGE = 3  # a repo whose use was counted is listed only when this many public configs use it
@@ -44,6 +47,10 @@ CATEGORIES = [
      r"secret|gitleaks|trufflehog|bandit|vulnerab|security|credential|\bosv\b|semgrep|talisman|safety|sast|zizmor|private[-_ ]?key"),
     ("c-cpp", "C & C++", "cpu",
      r"clang|\bc\+\+|\bcpp\b|cppcheck|cpplint|cmake|\biwyu\b|include[-_ ]what|\bc\b|cuda|objective[-_ ]c"),
+    ("infra", "Infrastructure as code & containers", "container",
+     r"terraform|tflint|tfsec|terragrunt|docker|hadolint|kubernetes|\bk8s\b|helm|ansible|kustomize|cloudformation|packer|\bnix\b|puppet|\bchef\b|bicep|opentofu|pulumi|vagrant"),
+    ("shell", "Shell & scripts", "terminal",
+     r"shellcheck|shfmt|\bbash\b|\bshell\b|powershell|\bzsh\b|\bsh\b"),
     ("notebooks", "Jupyter notebooks", "notebook-pen",
      r"jupyter|notebook|ipynb|nbstrip|nbqa|nbformat"),
     ("python", "Python", "code",
@@ -56,12 +63,8 @@ CATEGORIES = [
      r"\brust\b|cargo|clippy|rustfmt"),
     ("jvm", "Java, Kotlin & JVM", "coffee",
      r"\bjava\b|kotlin|ktlint|scala|gradle|maven|groovy|checkstyle|\bpmd\b"),
-    ("infra", "Infrastructure as code & containers", "container",
-     r"terraform|tflint|tfsec|terragrunt|docker|hadolint|kubernetes|\bk8s\b|helm|ansible|kustomize|cloudformation|packer|\bnix\b|puppet|\bchef\b|bicep|opentofu|pulumi|vagrant"),
     ("ci", "CI pipelines", "workflow",
      r"github[-_ ]actions?|actionlint|workflow|gitlab[-_ ]?ci|jenkins|circleci|renovate|azure[-_ ]pipelines|buildkite|tekton|drone"),
-    ("shell", "Shell & scripts", "terminal",
-     r"shellcheck|shfmt|\bbash\b|\bshell\b|powershell|\bzsh\b|\bsh\b"),
     ("docs", "Markdown, docs & spelling", "file-text",
      r"markdown|mdformat|markdownlint|spell|codespell|typos|\bvale\b|\brst\b|restructuredtext|prose|asciidoc|\blatex\b|\btex\b|mkdocs|sphinx"),
     ("data", "YAML, JSON, SQL & config", "database",
@@ -70,6 +73,12 @@ CATEGORIES = [
      r"\bruby\b|rubocop|\bphp\b|swift|\bdart\b|flutter|elixir|haskell|julia|\blua\b|\bperl\b|dotnet|csharp|c#|\.net|\bzig\b|\bnim\b|\br\b|fortran|matlab|verilog|vhdl|solidity|ocaml|clojure|erlang|crystal|elm"),
     ("general", "Files & general hygiene", "files", r"."),
 ]
+SHORT = {
+    "commit-msg": "Commit messages", "security": "Security", "c-cpp": "C/C++", "notebooks": "Notebooks",
+    "python": "Python", "web": "Web", "go": "Go", "rust": "Rust", "jvm": "JVM", "infra": "Infrastructure",
+    "ci": "CI", "shell": "Shell", "docs": "Docs", "data": "Config & data", "other-langs": "Other languages",
+    "general": "General",
+}
 TITLES = {key: title for key, title, _, _ in CATEGORIES}
 ICONS = {key: icon for key, _, icon, _ in CATEGORIES}
 PATTERNS = [(key, re.compile(pattern)) for key, _, _, pattern in CATEGORIES]
@@ -130,6 +139,87 @@ def classify(m: dict, hooks: list[dict]) -> str:
     return "general"
 
 
+# Verdana advances at 11px, as shields.io measures badges. Characters not listed
+# count as 7px; textLength in the SVG keeps the drawing exact anyway.
+_WIDTHS = {
+    **dict.fromkeys("ijl|.,:;'!", 3.1), **dict.fromkeys("frt()[]", 4.4), " ": 3.9, "-": 5.0,
+    **dict.fromkeys("abcdeghknopqsuvxyz", 6.6), "m": 10.7, "w": 9.0,
+    **dict.fromkeys("0123456789", 7.0), "#": 9.0, "&": 7.9, "·": 4.0,
+    **dict.fromkeys("ABCDEFGHKNOPRSUVXYZ", 7.8), "I": 4.6, "J": 5.0, "L": 6.1, "M": 9.3, "Q": 8.7, "T": 6.8, "W": 10.9,
+}
+
+
+def _text_width(value: str) -> float:
+    return sum(_WIDTHS.get(ch, 7.0) for ch in value)
+
+
+def badge_svg(label: str, message: str, color: str = "#b26a00") -> str:
+    """A flat shields-style badge."""
+    lw, mw = round(_text_width(label)) + 12, round(_text_width(message)) + 12
+    width = lw + mw
+    label_e, message_e = html.escape(label), html.escape(message)
+
+    def run(x: float, value: str, text_width: int) -> str:
+        return (
+            f'<text x="{x * 10:.0f}" y="150" fill="#010101" fill-opacity=".3" transform="scale(.1)" '
+            f'textLength="{text_width * 10}">{value}</text>'
+            f'<text x="{x * 10:.0f}" y="140" transform="scale(.1)" fill="#fff" textLength="{text_width * 10}">{value}</text>'
+        )
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="20" role="img" '
+        f'aria-label="{label_e}: {message_e}"><title>{label_e}: {message_e}</title>'
+        '<linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/>'
+        '<stop offset="1" stop-opacity=".1"/></linearGradient>'
+        f'<clipPath id="r"><rect width="{width}" height="20" rx="3" fill="#fff"/></clipPath>'
+        f'<g clip-path="url(#r)"><rect width="{lw}" height="20" fill="#555"/>'
+        f'<rect x="{lw}" width="{mw}" height="20" fill="{color}"/>'
+        f'<rect width="{width}" height="20" fill="url(#s)"/></g>'
+        '<g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" '
+        'text-rendering="geometricPrecision" font-size="110">'
+        f"{run(lw / 2, label_e, lw - 12)}{run(lw + mw / 2, message_e, mw - 12)}</g></svg>\n"
+    )
+
+def badge_message(p: dict) -> str:
+    return f"#{p['category_rank']} in {SHORT[p['category']]}"
+
+
+def badge_section(p: dict) -> list[str]:
+    image = f"{SITE_URL}badge/{p['slug']}.svg"
+    page = f"{SITE_URL}hooks/{p['slug']}/"
+    alt = f"{BADGE_LABEL} {badge_message(p)}"
+    return [
+        "## Badge",
+        "",
+        f"Show where {text(p['name'])} ranks in the catalog. The badge updates every week.",
+        "",
+        f'<p class="catalog-badge"><img src="../../badge/{p["slug"]}.svg" alt="{html.escape(alt)}"></p>',
+        "",
+        "Markdown:",
+        "",
+        "```markdown",
+        f"[![{alt}]({image})]({page})",
+        "```",
+        "",
+        "HTML:",
+        "",
+        "```html",
+        f'<a href="{page}"><img src="{image}" alt="{html.escape(alt)}"></a>',
+        "```",
+        "",
+    ]
+
+
+def write_badges(projects: list[dict]) -> None:
+    for p in projects:
+        message = badge_message(p)
+        write(f"badge/{p['slug']}.svg", badge_svg(BADGE_LABEL, message, "#" + BADGE_COLOR))
+        write(
+            f"badge/{p['slug']}.json",
+            json.dumps({"schemaVersion": 1, "label": BADGE_LABEL, "message": message, "color": BADGE_COLOR}) + "\n",
+        )
+
+
 def load():
     meta = json.loads((DATA / "meta.json").read_text())
     manifests = json.loads((DATA / "manifests.json").read_text())
@@ -172,8 +262,11 @@ def load():
         )
     # Most used first. Repos whose use wasn't counted (few stars) follow, by stars.
     projects.sort(key=lambda p: (-(p["usage"] or 0), -p["stars"], p["name"].lower()))
+    counts: dict[str, int] = {}
     for rank, p in enumerate(projects, 1):
         p["rank"] = rank
+        counts[p["category"]] = counts.get(p["category"], 0) + 1
+        p["category_rank"] = counts[p["category"]]
     return projects, manifests["pre_commit_version"]
 
 
@@ -282,6 +375,7 @@ def project_page(p: dict, alternatives: list[dict], now: datetime, data_date: st
     page += ["## Project data", "", "| | |", "| --- | --- |"]
     page += [f"| {label} | {cell(value)} |" for label, value in facts]
     page += ["{.catalog-facts}", "", f"Data from {data_date}, refreshed every week.", ""]
+    page += badge_section(p)
 
     if alternatives:
         page += [
@@ -438,6 +532,7 @@ def main() -> None:
     for p in projects:
         alternatives = [a for a in by_category[p["category"]] if a is not p][:MAX_ALTERNATIVES]
         write(f"hooks/{p['slug']}.md", project_page(p, alternatives, now, data_date, version))
+    write_badges(projects)
 
     for key, title in TITLES.items():
         items = by_category[key]
